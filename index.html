@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nucleosynthesis 2048</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Roboto+Mono&display=swap');
+
+        :root {
+            --bg-color: #050508;
+            --grid-bg: rgba(20, 20, 35, 0.8);
+            --tile-bg: rgba(30, 30, 50, 0.6);
+            --accent-glow: 0 0 15px rgba(0, 255, 255, 0.4);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: #e0e0e5;
+            font-family: 'Orbitron', sans-serif;
+            overflow: hidden;
+            touch-action: none;
+            margin: 0; padding: 0;
+            height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+        }
+
+        .game-container {
+            width: 100%; max-width: 440px;
+            padding: 20px;
+            display: flex; flex-direction: column; gap: 0.5rem;
+            z-index: 10;
+        }
+
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+
+        .timer-box {
+            background: var(--grid-bg);
+            padding: 8px 16px; border-radius: 8px;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            font-family: 'Roboto Mono', monospace;
+            box-shadow: var(--accent-glow);
+        }
+
+        .reaction-hud {
+            height: 60px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .log-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        .log-entry {
+            font-family: 'Roboto Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #00ffff;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.8);
+            animation: react-pop 400ms cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+        }
+
+        .equation-line sup {
+            font-size: 0.6em;
+            vertical-align: super;
+            margin-right: 1px;
+        }
+
+        @keyframes react-pop {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .grid-container {
+            position: relative;
+            width: 100%; aspect-ratio: 1/1;
+            background: var(--grid-bg);
+            border-radius: 12px;
+            padding: 10px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .grid-cell { background: var(--tile-bg); border-radius: 6px; }
+
+        .tile-container {
+            position: absolute;
+            top: 10px; left: 10px; right: 10px; bottom: 10px;
+            pointer-events: none;
+        }
+
+        .tile {
+            position: absolute;
+            width: 25%; height: 25%;
+            padding: 5px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: transform 150ms ease-out;
+            box-sizing: border-box;
+            z-index: 5;
+        }
+
+        .tile-content {
+            width: 100%; height: 100%;
+            background: rgba(255,255,255,0.05);
+            border-radius: 6px;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 200ms;
+        }
+        
+        .tile .symbol { font-size: 1.4rem; font-weight: bold; line-height: 1; margin-bottom: 2px; }
+        .tile .symbol sup { font-size: 0.5em; vertical-align: super; font-weight: normal; }
+        .tile .stats { font-size: 0.6rem; font-family: 'Roboto Mono', monospace; opacity: 0.7; }
+
+        .tile-P { color: #f87171; border-color: rgba(248, 113, 113, 0.5) !important; background: rgba(248, 113, 113, 0.1) !important; text-shadow: 0 0 8px rgba(248, 113, 113, 0.6); }
+        .tile-N { color: #60a5fa; border-color: rgba(96, 165, 250, 0.5) !important; background: rgba(96, 165, 250, 0.1) !important; text-shadow: 0 0 8px rgba(96, 165, 250, 0.6); }
+        .tile-Z1 { color: #34d399; border-color: rgba(52, 211, 153, 0.3) !important; background: rgba(52, 211, 153, 0.1) !important; }
+        .tile-Z2 { color: #fbbf24; border-color: rgba(251, 191, 36, 0.6) !important; background: rgba(251, 191, 36, 0.15) !important; box-shadow: 0 0 10px rgba(251, 191, 36, 0.2); }
+        .tile-heavy { color: #a78bfa; border-color: rgba(167, 139, 250, 0.6) !important; background: rgba(167, 139, 250, 0.2) !important; box-shadow: 0 0 15px rgba(167, 139, 250, 0.3); }
+        .tile-Fe { color: #fff; border-color: #fff !important; background: rgba(255,255,255,0.3) !important; box-shadow: 0 0 25px #fff; text-shadow: 0 0 10px #fff; }
+
+        .appearing { animation: pop-in 250ms ease-out; }
+        .pop { animation: merge-pop 200ms ease-out; }
+
+        @keyframes pop-in { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes merge-pop { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 100; backdrop-filter: blur(10px);
+        }
+        .overlay.active { display: flex; }
+
+        /* Victory styles */
+        .win-overlay {
+            background: radial-gradient(circle at center, rgba(0, 255, 255, 0.2) 0%, rgba(0,0,0,0.9) 70%);
+        }
+        .win-content { text-align: center; }
+        .victory-iron {
+            font-size: 8rem;
+            font-weight: 900;
+            background: linear-gradient(180deg, #fff 0%, #aaa 45%, #666 50%, #888 55%, #fff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 20px rgba(255,255,255,0.8));
+            letter-spacing: 0.5rem;
+            margin: 0;
+            animation: victory-pulse 2s infinite alternate ease-in-out, iron-enter 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .victory-subtitle {
+            font-size: 1.5rem;
+            color: #00ffff;
+            letter-spacing: 1rem;
+            opacity: 0.8;
+            margin-top: -1rem;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        @keyframes victory-pulse {
+            from { transform: scale(1); filter: drop-shadow(0 0 10px rgba(255,255,255,0.6)); }
+            to { transform: scale(1.05); filter: drop-shadow(0 0 30px rgba(255,255,255,1)); }
+        }
+        @keyframes iron-enter {
+            0% { transform: scale(0.5) translateY(50px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .huge-btn {
+            font-size: 1.5rem;
+            padding: 15px 40px;
+        }
+
+        .btn {
+            background: transparent; border: 2px solid cyan; color: cyan;
+            padding: 10px 24px; font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase; letter-spacing: 2px;
+            cursor: pointer; transition: 0.3s;
+        }
+        .btn:hover { background: cyan; color: black; box-shadow: 0 0 15px cyan; }
+
+        .instruction { font-size: 0.75rem; opacity: 0.5; }
+        
+        #root { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.2.3",
+    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
+    "react/": "https://esm.sh/react@^19.2.3/"
+  }
+}
+</script>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="module" src="index.tsx"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "name": "Nucleosynthesis 2048",
+  "description": "A science-themed 2048 game simulating stellar nucleosynthesis from hydrogen to iron with a cosmic aesthetic.",
+  "requestFramePermissions": []
+}
